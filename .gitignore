@@ -1,0 +1,4 @@
+.pixi/
+build/
+# R&S manual, marked company restricted: keep out of version control
+Manual.pdf

@@ -1,0 +1,26 @@
+[workspace]
+authors = ["kgarrels <kgarrels@users.noreply.github.com>"]
+channels = ["conda-forge"]
+name = "Soapy-EB200"
+platforms = ["osx-arm64"]
+version = "0.1.0"
+
+[tasks]
+configure = "cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=$CONDA_PREFIX"
+build = { cmd = "cmake --build build", depends-on = ["configure"] }
+install = { cmd = "cmake --install build", depends-on = ["build"] }
+test = { cmd = "ctest --test-dir build --output-on-failure", depends-on = ["build"] }
+test-sim = { cmd = "python tests/run_sim_test.py", depends-on = ["install"] }
+sim = "python tools/eb500_sim.py --port 15555"
+# Copy the module into gqrx's pixi environment, a sibling checkout ../gqrx
+# (change GQRX_ENV below for another location). gqrx must use the same SoapySDR ABI (0.8).
+install-gqrx = { cmd = "cp build/libeb200Support.so $GQRX_ENV/lib/SoapySDR/modules0.8/ && echo installed into $GQRX_ENV", env = { GQRX_ENV = "$PIXI_PROJECT_ROOT/../gqrx/.pixi/envs/default" }, depends-on = ["build"] }
+
+[dependencies]
+cmake = ">=4.5.1,<5"
+ninja = ">=1.13.2,<2"
+cxx-compiler = ">=2.0.0,<3"
+pkg-config = ">=0.29.2,<0.30"
+pypdf = ">=7.4.1,<8"
+numpy = ">=2.5.5,<3"
+soapysdr = "0.8.*"
