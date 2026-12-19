@@ -206,5 +206,5 @@ README.md
   rate (0x80 and later) isn't available. The parser reads those fields only when
   `OptionalHeaderLength` is long enough.
 - **Build tools:** managed with pixi (`pixi.toml`: cmake, ninja, C++ compiler,
-  SoapySDR 0.9 from conda-forge). `pixi run install` builds the module and installs
+  SoapySDR 0.8, Boost.Endian headers from conda-forge). `pixi run install` builds the module and installs
   it into the pixi environment, where `pixi run SoapySDRUtil` finds it.

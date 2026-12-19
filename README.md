@@ -10,7 +10,7 @@ Tested with an EB500, firmware V04.70, EB200 protocol version 2.64.
 ## Build
 
 Dependencies come from [pixi](https://pixi.sh) (cmake, ninja, C++ compiler,
-SoapySDR 0.9 from conda-forge):
+SoapySDR 0.8 and the header-only Boost.Endian from conda-forge):
 
 ```bash
 pixi run install      # configure, build, install the module into the pixi env

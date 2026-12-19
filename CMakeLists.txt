@@ -9,6 +9,8 @@ endif()
 
 find_package(SoapySDR "0.8" CONFIG REQUIRED)
 find_package(Threads REQUIRED)
+# Boost.Endian is header-only; libboost-headers has no CMake config, so just find the headers
+find_path(BOOST_ENDIAN_INCLUDE_DIR boost/endian/buffers.hpp REQUIRED)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-Wall -Wextra -Wno-unused-parameter)
@@ -21,6 +23,7 @@ add_library(eb200_core STATIC
     src/Net.cpp
 )
 target_include_directories(eb200_core PUBLIC src)
+target_include_directories(eb200_core SYSTEM PRIVATE ${BOOST_ENDIAN_INCLUDE_DIR})
 set_target_properties(eb200_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(eb200_core PUBLIC Threads::Threads)
 
