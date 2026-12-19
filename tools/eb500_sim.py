@@ -42,6 +42,9 @@ class State:
         self.gcon_mode = "AUTO"
         self.gcon_time = "DEF"
         self.if_mode = "OFF"
+        self.rout_auto = 1
+        self.hf_input = 0  # 0 = X13, 1 = X14
+        self.hf_limit = 30_000_000
         self.paths = {}  # (ip, port) -> {"tags": set, "flags": set, "owner": id}
         self.start_ns = time.time_ns()
         self.sample_count = 0
@@ -173,6 +176,22 @@ class ScpiSession(threading.Thread):
                     self.err(-224, "Illegal parameter value")
                 else:
                     s.if_mode = m
+            elif h in ("ROUT:AUTO", "ROUT:AUTO?"):
+                if q:
+                    return str(s.rout_auto)
+                s.rout_auto = 1 if arg.strip().upper() in ("ON", "1") else 0
+            elif h in ("ROUT:HF", "ROUT:HF?"):
+                if q:
+                    a = arg.upper()
+                    v = 0 if a.startswith("MIN") else 1 if a.startswith("MAX") else s.hf_input
+                    return f"#14(@{v})"
+                v = arg.replace(" ", "")
+                if v not in ("(@0)", "(@1)"):
+                    self.err(-224, "Illegal parameter value")
+                else:
+                    s.hf_input, s.rout_auto = int(v[2]), 0
+            elif h == "FREQ:RANG:HF?":
+                return str(s.hf_limit)
             elif h == "SYST:COMM:LAN:ACT:MTU?":
                 return "1500"
             elif h == "SENS:DATA?":

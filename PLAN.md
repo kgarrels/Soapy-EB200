@@ -152,7 +152,7 @@ driver uses TCP.
 | Bandwidth | Demodulation bandwidth from the table; sets the sample rate with it | `setBandwidth`, `listBandwidths` | `BAND` |
 | Gain | Element `RF` = 40 − attenuation (0–40 dB, 1 dB steps) and `IF` = MGC max − MGC value; higher = more gain in both | `setGain`, `getGainRange` | `INP:ATT`, `GCON`, `GCON? MIN/MAX` |
 | AGC | Automatic gain on/off | `setGainMode` | `GCON:MODE AUTO/FIX` (auto attenuation separately via a setting) |
-| Antenna | Single `RX` antenna (antenna switching later) | `listAntennas` | – |
+| Antenna | `AUTO`, `X13`, `X14` (input sockets; X14 with HF option) | `listAntennas`, `setAntenna`, `getAntenna` | `ROUT:AUTO`, `ROUT:HF (@0/@1)`, `ROUT:HF? MAX` |
 | Streaming | TCP data connection; native `CS16` (SHORT) and `CS32` (LONG), converted to `CF32`/`CS16` | `setupStream`, `readStream`, `activateStream` … | `TRAC:TCP:TAG … IF`, `TRAC:TCP:FLAG … "OPT","PRIV"`, `TRAC:TCP:DEL` |
 | Overflow detection | TCP doesn't drop frames, so overflow means the host ring buffer was full, or a `SampleCount` jump from the receiver | `readStream` returns `SOAPY_SDR_OVERFLOW` | IF `SampleCount`, EB200 sequence |
 | Timestamps | Hardware time (ns since 1970) from the IF header, advanced per sample with `SampleCount` | `hasHardwareTime`, `HAS_TIME` flag | IF header `StartTimestamp`, `SampleCount` |

@@ -59,6 +59,15 @@ sr = dev.readStream(rx, [buf], len(buf))   # sr.ret samples, sr.timeNs receiver 
 ## What the driver does
 
 - **Frequency:** element `RF`, range read from the receiver (`FREQ? MIN/MAX`).
+- **Antenna:** the input sockets, named with their band: `X13 HF/V/UHF` and
+  `X14 HF`. Only the first word counts when setting one, so `X13`, `X14` and
+  `AUTO` work as well.
+  - `X13` (HF/V/UHF) and `X14` (HF only, listed when the HF option is installed)
+    select the socket for the HF tuner (`ROUT:HF`) and switch automatic antenna
+    control off.
+  - The V/UHF tuner always uses X13, so X14 only matters below the HF tuner limit
+    (`FREQ:RANG:HF`, 30 MHz by default).
+  - `AUTO` (`ROUT:AUTO ON`) lets the receiver choose from its antenna setup table.
 - **Sample rate and bandwidth:** the EB500 ties the I/Q rate to the demodulation
   bandwidth. `setSampleRate` picks the smallest available rate at or above the
   request and the widest bandwidth with that rate. `setBandwidth` never changes the
@@ -136,4 +145,4 @@ module and copies it into the pixi environment of a gqrx checkout next to this o
 ## Not supported
 
 Scans (FScan/MScan/PScan), IF panorama, audio, direction finding, DDC channels,
-antenna switching, UDP transport, AMMOS and VITA 49 formats, transmit.
+selecting named antennas, receive path, polarization, preamplifier, UDP transport, AMMOS and VITA 49 formats, transmit.

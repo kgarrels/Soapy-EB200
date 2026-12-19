@@ -85,6 +85,16 @@ SoapyEB200::SoapyEB200(const SoapySDR::Kwargs &args) : _args(args)
     _serial = parts.size() > 2 ? parts[2] : "";
     _firmware = parts.size() > 3 ? parts[3] : "";
     _options = _scpi->query("*OPT?");
+    // Socket X14 needs the HF option; ROUT:HF? MAX is 1 when it can be selected.
+    try
+    {
+        const std::string r = _scpi->query("ROUT:HF? MAX");
+        _hasX14 = r.find("(@1)") != std::string::npos;
+    }
+    catch (const std::exception &ex)
+    {
+        SoapySDR::logf(SOAPY_SDR_WARNING, "SoapyEB200: cannot read the HF antenna inputs: %s", ex.what());
+    }
     SoapySDR::logf(SOAPY_SDR_INFO, "SoapyEB200: connected to %s at %s:%d", _idn.c_str(), _host.c_str(), _scpiPort);
 
     _freqMin = scpiQueryNum("FREQ? MIN");
@@ -220,19 +230,58 @@ bool SoapyEB200::getFullDuplex(const int, const size_t) const { return false; }
 /***********************************************************************
  * Antenna
  **********************************************************************/
+// The antennas are the input sockets: X13 (HF/V/UHF) and X14 (HF only, needs
+// the HF option). The V/UHF tuner always uses X13; ROUT:HF picks the socket for
+// the HF tuner, which covers frequencies below the HF tuner limit. AUTO lets the
+// receiver choose from its antenna setup table.
+//
+// Names carry the band: "X13 HF/V/UHF" and "X14 HF". setAntenna only looks at
+// the first word, so "X13", "X14" and names saved by older versions work too.
+std::string SoapyEB200::antennaName(const std::string &socket) const
+{
+    if (socket == "X13") return "X13 HF/V/UHF";
+    if (socket == "X14") return "X14 HF";
+    return socket;
+}
+
 std::vector<std::string> SoapyEB200::listAntennas(const int direction, const size_t) const
 {
     if (direction != SOAPY_SDR_RX) return {};
-    return {"RX"};
+    if (_hasX14) return {"AUTO", antennaName("X13"), antennaName("X14")};
+    return {"AUTO", antennaName("X13")};
 }
 
 void SoapyEB200::setAntenna(const int direction, const size_t, const std::string &name)
 {
-    if (direction != SOAPY_SDR_RX || name != "RX")
-        throw std::runtime_error("SoapyEB200: only antenna 'RX' is supported");
+    if (direction != SOAPY_SDR_RX) throw std::runtime_error("SoapyEB200: the EB500 has no TX antennas");
+    const std::string n = upper(name.substr(0, name.find(' '))); // socket: first word of the name
+    if (n == "AUTO")
+    {
+        scpiSet("ROUT:AUTO ON");
+        return;
+    }
+    if (n != "X13" && !(n == "X14" && _hasX14))
+        throw std::runtime_error("SoapyEB200: unknown antenna " + name);
+    scpiSet(n == "X14" ? "ROUT:HF (@1)" : "ROUT:HF (@0)"); // also switches automatic control off
+    if (n == "X14")
+    {
+        const double limit = scpiQueryNum("FREQ:RANG:HF?");
+        if (scpiQueryNum("FREQ?") >= limit)
+            SoapySDR::logf(SOAPY_SDR_INFO,
+                           "SoapyEB200: X14 is used below %.3f MHz (HF tuner limit); at the current frequency "
+                           "the V/UHF tuner receives from X13",
+                           limit / 1e6);
+    }
 }
 
-std::string SoapyEB200::getAntenna(const int, const size_t) const { return "RX"; }
+std::string SoapyEB200::getAntenna(const int, const size_t) const
+{
+    if (std::atoi(scpiQuery("ROUT:AUTO?").c_str()) != 0) return "AUTO";
+    // Answer is a block like #14(@1)
+    const std::string r = scpiQuery("ROUT:HF?");
+    const auto pos = r.find("(@");
+    return antennaName((pos != std::string::npos && r.compare(pos + 2, 1, "1") == 0) ? "X14" : "X13");
+}
 
 /***********************************************************************
  * Gain

@@ -58,7 +58,8 @@ def main():
     # Save what we change on a real receiver
     saved = dict(freq=dev.getFrequency(SOAPY_SDR_RX, 0), bw=dev.getBandwidth(SOAPY_SDR_RX, 0),
                  agc=dev.getGainMode(SOAPY_SDR_RX, 0), rf=dev.getGain(SOAPY_SDR_RX, 0, "RF"),
-                 ifg=dev.getGain(SOAPY_SDR_RX, 0, "IF"), att_auto=dev.readSetting("att_auto"))
+                 ifg=dev.getGain(SOAPY_SDR_RX, 0, "IF"), att_auto=dev.readSetting("att_auto"),
+                 antenna=dev.getAntenna(SOAPY_SDR_RX, 0))
     try:
         run(dev, a)
     finally:
@@ -68,7 +69,8 @@ def main():
         dev.setGain(SOAPY_SDR_RX, 0, "IF", saved["ifg"])
         dev.setGainMode(SOAPY_SDR_RX, 0, saved["agc"])
         dev.writeSetting("att_auto", saved["att_auto"])
-        print("  restored frequency, bandwidth and gain settings")
+        dev.setAntenna(SOAPY_SDR_RX, 0, saved["antenna"])
+        print(f"  restored frequency, bandwidth, gain settings and antenna {saved['antenna']}")
 
     print("FAILED: %d" % len(failures) if failures else "all device tests passed")
     return 1 if failures else 0
@@ -111,6 +113,20 @@ def run(dev, a):
     except Exception:
         check(True, "bad setting raises an error")
     print("   level sensor:", dev.readSensor(SOAPY_SDR_RX, 0, "level"))
+
+    # Antenna sockets
+    ants = list(dev.listAntennas(SOAPY_SDR_RX, 0))
+    check(ants[:2] == ["AUTO", "X13 HF/V/UHF"] and ants[2:] in ([], ["X14 HF"]), f"antennas listed: {ants}")
+    for ant in ants[1:] + ["AUTO"]:
+        dev.setAntenna(SOAPY_SDR_RX, 0, ant)
+        check(dev.getAntenna(SOAPY_SDR_RX, 0) == ant, f"antenna {ant} set and read back")
+    dev.setAntenna(SOAPY_SDR_RX, 0, "X13")
+    check(dev.getAntenna(SOAPY_SDR_RX, 0) == ants[1], "short name X13 selects the X13 entry")
+    try:
+        dev.setAntenna(SOAPY_SDR_RX, 0, "X99")
+        check(False, "unknown antenna raises an error")
+    except Exception:
+        check(True, "unknown antenna raises an error")
 
     # Streaming at the requested rate, CF32
     dev.setSampleRate(SOAPY_SDR_RX, 0, a.rate)

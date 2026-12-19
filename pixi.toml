@@ -14,7 +14,8 @@ test-sim = { cmd = "python tests/run_sim_test.py", depends-on = ["install"] }
 sim = "python tools/eb500_sim.py --port 15555"
 # Copy the module into gqrx's pixi environment, a sibling checkout ../gqrx
 # (change GQRX_ENV below for another location). gqrx must use the same SoapySDR ABI (0.8).
-install-gqrx = { cmd = "cp build/libeb200Support.so $GQRX_ENV/lib/SoapySDR/modules0.8/ && echo installed into $GQRX_ENV", env = { GQRX_ENV = "$PIXI_PROJECT_ROOT/../gqrx/.pixi/envs/default" }, depends-on = ["build"] }
+# Copy + rename, so a running gqrx keeps its loaded copy instead of crashing.
+install-gqrx = { cmd = "cp build/libeb200Support.so $GQRX_ENV/lib/SoapySDR/modules0.8/libeb200Support.so.new && mv $GQRX_ENV/lib/SoapySDR/modules0.8/libeb200Support.so.new $GQRX_ENV/lib/SoapySDR/modules0.8/libeb200Support.so && echo installed into $GQRX_ENV, restart gqrx to load it", env = { GQRX_ENV = "$PIXI_PROJECT_ROOT/../gqrx/.pixi/envs/default" }, depends-on = ["build"] }
 
 [dependencies]
 cmake = ">=4.5.1,<5"

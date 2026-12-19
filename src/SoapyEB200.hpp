@@ -103,6 +103,7 @@ private:
     void refreshState();
     void applyIfMode();
     bool usable(const eb200::BandwidthEntry &e) const;
+    std::string antennaName(const std::string &socket) const;
 
     // Streaming
     struct Frame
@@ -131,6 +132,7 @@ private:
     double _freqMin = 8e3, _freqMax = 3.6e9;
     double _mgcMin = -30, _mgcMax = 130;
     double _attMin = 0, _attMax = 40;
+    bool _hasX14 = false;     // HF-only antenna socket (HF option)
     double _maxRate = 12.8e6; // highest I/Q rate offered (6.4 MS/s without jumbo frames)
     double _frequency = 0;
     double _bandwidth = 0;
